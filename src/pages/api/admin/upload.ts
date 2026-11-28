@@ -28,7 +28,7 @@ export const POST: APIRoute = async (context) => {
 		return json({ url: await uploadImage(bytes, ext) });
 	} catch (error) {
 		console.error(error);
-		const message = error instanceof Error && error.message.includes('BLOB_READ_WRITE_TOKEN') ? error.message : 'No s’ha pogut pujar la imatge.';
+		const message = error instanceof Error && error.message.includes('Blob Store') ? error.message : 'No s’ha pogut pujar la imatge.';
 		return json({ error: message }, 500);
 	}
 };

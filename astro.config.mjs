@@ -17,6 +17,7 @@ export default defineConfig({
   env: {
     schema: {
       BLOB_READ_WRITE_TOKEN: envField.string({ context: 'server', access: 'secret', optional: true }),
+      BLOB_STORE_ID: envField.string({ context: 'server', access: 'secret', optional: true }),
       GITHUB_TOKEN: envField.string({ context: 'server', access: 'secret', optional: true }),
       GITHUB_REPO: envField.string({ context: 'server', access: 'secret', default: 'MiDiX22/mimiiscrafts' }),
       GITHUB_BRANCH: envField.string({ context: 'server', access: 'secret', default: 'main' })
