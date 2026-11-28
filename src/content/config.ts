@@ -9,6 +9,11 @@ const youtubeUrl = z
 		'Ha de ser un enllaç de YouTube (watch, youtu.be, shorts o embed)'
 	);
 
+const blobUrl = z
+	.string()
+	.url()
+	.refine((value) => /^https:\/\/[\w-]+\.public\.blob\.vercel-storage\.com\//.test(value));
+
 // Els esborranys (esborrany: true) poden estar a mitges i no surten a la web.
 // Els publicats han de tenir descripció, etiqueta i almenys una imatge.
 const projects = defineCollection({
@@ -19,7 +24,8 @@ const projects = defineCollection({
 				titol: z.string().min(1),
 				descripcio: z.string().default(''),
 				tag: z.string().default(''),
-				imatges: z.array(image()).default([]),
+				// Cada imatge pot ser un fitxer del repositori (./media/...) o una foto de Vercel Blob (https://...).
+				imatges: z.array(z.union([blobUrl, image()])).default([]),
 				youtube: youtubeUrl.optional(),
 				esborrany: z.boolean().default(false),
 			})

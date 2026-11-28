@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { isLoggedIn, json, unauthorized } from '../../../lib/admin/auth';
-import { createBlob } from '../../../lib/admin/github';
+import { uploadImage } from '../../../lib/admin/blob';
 
 export const prerender = false;
 
@@ -16,7 +16,7 @@ const detectExtension = (bytes: Buffer) => {
 	return null;
 };
 
-/** Puja una imatge com a blob de GitHub. Encara no apareix enlloc fins que es desa el projecte. */
+/** Puja una foto a Vercel Blob. No surt a la web fins que es publica el projecte. */
 export const POST: APIRoute = async (context) => {
 	if (!isLoggedIn(context)) return unauthorized();
 	const bytes = Buffer.from(await context.request.arrayBuffer());
@@ -25,9 +25,10 @@ export const POST: APIRoute = async (context) => {
 	const ext = detectExtension(bytes);
 	if (!ext) return json({ error: 'Format no suportat. Fes servir JPG, PNG, WebP o GIF.' }, 415);
 	try {
-		return json({ sha: await createBlob(bytes), ext });
+		return json({ url: await uploadImage(bytes, ext) });
 	} catch (error) {
 		console.error(error);
-		return json({ error: 'No s’ha pogut pujar la imatge.' }, 500);
+		const message = error instanceof Error && error.message.includes('BLOB_READ_WRITE_TOKEN') ? error.message : 'No s’ha pogut pujar la imatge.';
+		return json({ error: message }, 500);
 	}
 };

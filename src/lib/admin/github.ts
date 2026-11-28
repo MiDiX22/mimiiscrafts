@@ -55,24 +55,8 @@ export const readBlob = async (sha: string) => {
 	return Buffer.from(blob.content, blob.encoding === 'base64' ? 'base64' : 'utf8');
 };
 
-export const readFileAtHead = async (path: string) => {
-	const file = await request<{ content: string; sha: string }>(
-		`/contents/${path.split('/').map(encodeURIComponent).join('/')}?ref=${encodeURIComponent(GITHUB_BRANCH)}`
-	);
-	return { sha: file.sha, content: Buffer.from(file.content, 'base64') };
-};
-
-export const createBlob = async (content: Buffer) => {
-	const blob = await request<{ sha: string }>('/git/blobs', {
-		method: 'POST',
-		body: JSON.stringify({ content: content.toString('base64'), encoding: 'base64' }),
-	});
-	return blob.sha;
-};
-
 export type FileChange =
 	| { path: string; content: string }
-	| { path: string; blobSha: string }
 	| { path: string; delete: true };
 
 /**
@@ -88,8 +72,6 @@ export const commitChanges = async (message: string, changes: FileChange[]) => {
 				base_tree: head.treeSha,
 				tree: changes.map((change) => {
 					if ('delete' in change) return { path: change.path, mode: '100644', type: 'blob', sha: null };
-					if ('blobSha' in change)
-						return { path: change.path, mode: '100644', type: 'blob', sha: change.blobSha };
 					return { path: change.path, mode: '100644', type: 'blob', content: change.content };
 				}),
 			}),

@@ -1,11 +1,16 @@
 import { parse, stringify } from 'yaml';
 import { youtubePattern } from '../youtube';
+import { BLOB_URL, deleteImages } from './blob';
 import { commitChanges, listDirectory, readBlob, type FileChange } from './github';
 
 export const PROJECTS_DIR = 'src/content/projects';
 export const MEDIA_DIR = `${PROJECTS_DIR}/media`;
 
-export type AdminImage = { path: string; sha: string };
+/**
+ * src: el valor que hi ha al fitxer .md (una adreça de Vercel Blob o ./media/... per a les fotos antigues).
+ * preview: on la pot carregar el panell.
+ */
+export type AdminImage = { src: string; preview: string };
 
 export type AdminProject = {
 	slug: string;
@@ -17,7 +22,6 @@ export type AdminProject = {
 	imatges: AdminImage[];
 };
 
-export type ImageInput = { path: string } | { sha: string; ext: string };
 
 export type ProjectInput = {
 	slug?: string;
@@ -25,12 +29,10 @@ export type ProjectInput = {
 	descripcio: string;
 	tag: string;
 	youtube: string;
-	imatges: ImageInput[];
+	imatges: string[];
 	publicar: boolean;
 };
 
-const SHA = /^[0-9a-f]{40}$/;
-const EXTENSIONS = new Set(['jpg', 'png', 'webp', 'gif']);
 
 export const slugify = (value: string) =>
 	value
@@ -51,7 +53,6 @@ const splitFrontmatter = (source: string) => {
 };
 
 const toRepoPath = (relative: string) => `${PROJECTS_DIR}/${relative.replace(/^\.\//, '')}`;
-const toRelative = (repoPath: string) => `./${repoPath.slice(PROJECTS_DIR.length + 1)}`;
 
 /** Llegeix tots els projectes (esborranys i publicats) directament de GitHub. */
 export const listProjects = async (): Promise<AdminProject[]> => {
@@ -71,10 +72,13 @@ export const listProjects = async (): Promise<AdminProject[]> => {
 					tag: String(data.tag ?? ''),
 					youtube: String(data.youtube ?? ''),
 					esborrany: data.esborrany === true,
-					imatges: imatges
-						.map((relative) => toRepoPath(relative))
-						.filter((path) => mediaSha.has(path))
-						.map((path) => ({ path, sha: mediaSha.get(path)! })),
+					imatges: imatges.flatMap((src): AdminImage[] => {
+						if (BLOB_URL.test(src)) return [{ src, preview: src }];
+						const sha = mediaSha.get(toRepoPath(src));
+						if (!sha) return [];
+						const ext = src.split('.').pop()!.toLowerCase();
+						return [{ src, preview: `/api/admin/image?sha=${sha}&ext=${ext}` }];
+					}),
 				} satisfies AdminProject;
 			})
 	);
@@ -99,13 +103,9 @@ const validate = (input: ProjectInput) => {
 		if (!tag) throw new ValidationError('Per publicar cal una etiqueta.');
 		if (imatges.length === 0) throw new ValidationError('Per publicar cal almenys una imatge.');
 	}
-	for (const image of imatges) {
-		if ('sha' in image) {
-			if (!SHA.test(image.sha) || !EXTENSIONS.has(image.ext))
-				throw new ValidationError('Hi ha una imatge que no és vàlida.');
-		} else if (!String(image.path ?? '').startsWith(`${MEDIA_DIR}/`) || image.path.includes('..')) {
+	for (const src of imatges) {
+		if (typeof src !== 'string' || (!BLOB_URL.test(src) && !/^\.\/media\/[\w.-]+$/.test(src)))
 			throw new ValidationError('Hi ha una imatge que no és vàlida.');
-		}
 	}
 	return { titol, descripcio, tag, youtube, imatges };
 };
@@ -125,26 +125,24 @@ export const saveProject = async (input: ProjectInput) => {
 		for (let n = 2; taken.has(slug); n += 1) slug = `${base}-${n}`;
 	}
 
-	const stamp = Date.now().toString(36);
 	const changes: FileChange[] = [];
-	const imagePaths = data.imatges.map((image, index) => {
-		if ('path' in image) return image.path;
-		const path = `${MEDIA_DIR}/${slug}-${stamp}-${index + 1}.${image.ext}`;
-		changes.push({ path, blobSha: image.sha });
-		return path;
-	});
-
-	// Esborra les fotos que s'han tret del projecte (només les que va pujar el panell per a aquest projecte).
-	for (const image of previous?.imatges ?? []) {
-		if (!imagePaths.includes(image.path) && ownsImage(slug, image.path))
-			changes.push({ path: image.path, delete: true });
+	const previousImages = previous?.imatges.map((image) => image.src) ?? [];
+	// Una foto antiga (./media/...) només es pot mantenir si ja era d'aquest projecte.
+	for (const src of data.imatges) {
+		if (!BLOB_URL.test(src) && !previousImages.includes(src))
+			throw new ValidationError('Hi ha una imatge que no és vàlida.');
+	}
+	const removed = previousImages.filter((src) => !data.imatges.includes(src));
+	for (const src of removed) {
+		const path = toRepoPath(src);
+		if (!BLOB_URL.test(src) && ownsImage(slug, path)) changes.push({ path, delete: true });
 	}
 
 	const frontmatter: Record<string, unknown> = {
 		titol: data.titol,
 		descripcio: data.descripcio,
 		tag: data.tag,
-		imatges: imagePaths.map(toRelative),
+		imatges: data.imatges,
 	};
 	if (data.youtube) frontmatter.youtube = data.youtube;
 	if (!input.publicar) frontmatter.esborrany = true;
@@ -156,6 +154,7 @@ export const saveProject = async (input: ProjectInput) => {
 
 	const action = input.publicar ? 'Publica' : 'Desa l’esborrany';
 	await commitChanges(`${action}: ${data.titol}\n\nFet des del panell /admin.`, changes);
+	await deleteImages(removed);
 	return slug;
 };
 
@@ -168,7 +167,9 @@ export const deleteProject = async (slug: string) => {
 	if (!project) throw new ValidationError('Aquest projecte ja no existeix.');
 	const changes: FileChange[] = [{ path: `${PROJECTS_DIR}/${slug}.md`, delete: true }];
 	for (const image of project.imatges) {
-		if (ownsImage(slug, image.path)) changes.push({ path: image.path, delete: true });
+		const path = toRepoPath(image.src);
+		if (!BLOB_URL.test(image.src) && ownsImage(slug, path)) changes.push({ path, delete: true });
 	}
 	await commitChanges(`Esborra: ${project.titol}\n\nFet des del panell /admin.`, changes);
+	await deleteImages(project.imatges.map((image) => image.src));
 };

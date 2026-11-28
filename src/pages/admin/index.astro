@@ -2,12 +2,16 @@
 import Layout from '../../layouts/Layout.astro';
 import logoLila from '../../images/logos/logoTextLila.png';
 import { isLoggedIn } from '../../lib/admin/auth';
+import { blobConfigured } from '../../lib/admin/blob';
 import { githubConfigured } from '../../lib/admin/github';
 
 export const prerender = false;
 
 if (!isLoggedIn(Astro)) return Astro.redirect('/admin/login');
-const missing = [!githubConfigured() && 'GITHUB_TOKEN'].filter(Boolean);
+const missing = [
+	!githubConfigured() && 'la variable GITHUB_TOKEN',
+	!blobConfigured() && 'un Blob Store (Storage → Blob)',
+].filter(Boolean);
 
 Astro.response.headers.set('Cache-Control', 'no-store');
 ---
@@ -31,7 +35,7 @@ Astro.response.headers.set('Cache-Control', 'no-store');
 
 				<main class="admin-main">
 					{missing.length > 0 && (
-						<p class="admin-alert">Falta configurar a Vercel: {missing.join(', ')}.</p>
+						<p class="admin-alert">Falta configurar a Vercel {missing.join(' i ')}.</p>
 					)}
 					<p class="admin-notice" data-notice hidden />
 
@@ -621,7 +625,7 @@ Astro.response.headers.set('Cache-Control', 'no-store');
 </style>
 
 <script>
-	type StoredImage = { path: string; sha: string };
+	type StoredImage = { src: string; preview: string };
 	type Project = {
 		slug: string;
 		titol: string;
@@ -636,7 +640,7 @@ Astro.response.headers.set('Cache-Control', 'no-store');
 		preview: string;
 		status: 'ready' | 'uploading' | 'failed';
 		stored?: StoredImage;
-		uploaded?: { sha: string; ext: string };
+		uploaded?: string;
 		error?: string;
 	};
 
@@ -654,9 +658,6 @@ Astro.response.headers.set('Cache-Control', 'no-store');
 		return data as T;
 	};
 
-	const extOf = (path: string) => path.split('.').pop()!.toLowerCase();
-	const storedUrl = (image: StoredImage) =>
-		`/api/admin/image?sha=${image.sha}&ext=${extOf(image.path)}`;
 
 	/* ---------- Panell ---------- */
 
@@ -705,7 +706,7 @@ Astro.response.headers.set('Cache-Control', 'no-store');
 			const cover = project.imatges[0];
 			if (cover) {
 				const img = document.createElement('img');
-				img.src = storedUrl(cover);
+				img.src = cover.preview;
 				img.alt = '';
 				img.loading = 'lazy';
 				media.append(img);
@@ -871,11 +872,12 @@ Astro.response.headers.set('Cache-Control', 'no-store');
 						image.preview = URL.createObjectURL(blob);
 						renderThumbs();
 						URL.revokeObjectURL(original);
-						image.uploaded = await api<{ sha: string; ext: string }>('/api/admin/upload', {
+						const { url } = await api<{ url: string }>('/api/admin/upload', {
 							method: 'POST',
 							headers: { 'Content-Type': blob.type || 'application/octet-stream' },
 							body: blob,
 						});
+						image.uploaded = url;
 						image.status = 'ready';
 					} catch (err) {
 						image.status = 'failed';
@@ -929,8 +931,8 @@ Astro.response.headers.set('Cache-Control', 'no-store');
 			field('tag').value = project?.tag ?? '';
 			field('youtube').value = project?.youtube ?? '';
 			images = (project?.imatges ?? []).map((stored) => ({
-				id: stored.sha,
-				preview: storedUrl(stored),
+				id: stored.src,
+				preview: stored.preview,
 				status: 'ready',
 				stored,
 			}));
@@ -993,9 +995,7 @@ Astro.response.headers.set('Cache-Control', 'no-store');
 						tag: field('tag').value,
 						youtube: field('youtube').value,
 						publicar,
-						imatges: images.map((image) =>
-							image.stored ? { path: image.stored.path } : image.uploaded!
-						),
+						imatges: images.map((image) => image.stored?.src ?? image.uploaded!),
 					}),
 				});
 				dirty = false;
