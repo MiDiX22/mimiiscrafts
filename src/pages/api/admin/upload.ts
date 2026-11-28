@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { isLoggedIn, json, unauthorized } from '../../../lib/admin/auth';
 import { uploadImage } from '../../../lib/admin/blob';
+import { discardUploads } from '../../../lib/admin/projects';
 
 export const prerender = false;
 
@@ -30,5 +31,19 @@ export const POST: APIRoute = async (context) => {
 		console.error(error);
 		const message = error instanceof Error && error.message.includes('Blob Store') ? error.message : 'No s’ha pogut pujar la imatge.';
 		return json({ error: message }, 500);
+	}
+};
+
+/** Esborra fotos que s'han pujat però no s'han desat (s'han tret abans de desar o s'ha tancat el formulari). */
+export const DELETE: APIRoute = async (context) => {
+	if (!isLoggedIn(context)) return unauthorized();
+	const body = (await context.request.json().catch(() => ({}))) as { urls?: unknown };
+	const urls = Array.isArray(body.urls) ? body.urls.filter((url): url is string => typeof url === 'string') : [];
+	try {
+		await discardUploads(urls.slice(0, 50));
+		return json({ ok: true });
+	} catch (error) {
+		console.error(error);
+		return json({ error: 'No s’han pogut esborrar les fotos.' }, 500);
 	}
 };

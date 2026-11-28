@@ -40,14 +40,12 @@ export const getBranchHead = async () => {
 	return { commitSha: ref.object.sha, treeSha: commit.tree.sha };
 };
 
-/** Llista els fitxers (no recursiu) d'una carpeta del repositori a la branca de producció. */
-export const listDirectory = async (dir: string) => {
+/** Llista tots els fitxers que hi ha dins d'una carpeta del repositori (també a les subcarpetes). */
+export const listFiles = async (dir: string) => {
 	const { treeSha } = await getBranchHead();
-	const tree = await request<{ tree: TreeEntry[] }>(`/git/trees/${treeSha}?recursive=1`);
+	const tree = await request<{ tree: TreeEntry[]; truncated?: boolean }>(`/git/trees/${treeSha}?recursive=1`);
 	const prefix = `${dir.replace(/\/$/, '')}/`;
-	return tree.tree.filter(
-		(entry) => entry.type === 'blob' && entry.path.startsWith(prefix) && !entry.path.slice(prefix.length).includes('/')
-	);
+	return tree.tree.filter((entry) => entry.type === 'blob' && entry.path.startsWith(prefix));
 };
 
 export const readBlob = async (sha: string) => {

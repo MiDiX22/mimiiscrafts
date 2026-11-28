@@ -1,4 +1,4 @@
-import { createHash, createHmac, scryptSync, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, scrypt, timingSafeEqual } from 'node:crypto';
 import type { APIContext, AstroGlobal } from 'astro';
 import { GITHUB_TOKEN } from 'astro:env/server';
 import { ADMIN_PASSWORD_HASH, ADMIN_PASSWORD_SALT, ADMIN_USER } from './credentials';
@@ -11,19 +11,26 @@ const sha256 = (value: string) => createHash('sha256').update(value).digest();
 // Comparació de temps constant: es comparen els hash perquè tinguin la mateixa mida.
 const safeEqual = (a: string, b: string) => timingSafeEqual(sha256(a), sha256(b));
 
-// La clau de signatura depèn de la contrasenya: si es canvia, totes les sessions caduquen.
-const signingKey = () => sha256(`mimi-admin:${ADMIN_PASSWORD_HASH}:${GITHUB_TOKEN ?? ''}`);
+// Les sessions se signen amb el GITHUB_TOKEN, que és secret (el hash de la contrasenya és al codi i és públic).
+// Sense token no es pot iniciar la sessió. Si es canvia la contrasenya o el token, totes les sessions caduquen.
+export const sessionsAvailable = () => Boolean(GITHUB_TOKEN);
+
+const signingKey = () => sha256(`mimi-admin:${ADMIN_PASSWORD_HASH}:${GITHUB_TOKEN}`);
 
 const hashPassword = (password: string) =>
-	scryptSync(password, ADMIN_PASSWORD_SALT, 32, { N: 32768, r: 8, p: 1, maxmem: 64 * 1024 * 1024 });
+	new Promise<Buffer>((resolve, reject) =>
+		scrypt(password, ADMIN_PASSWORD_SALT, 32, { N: 32768, r: 8, p: 1, maxmem: 64 * 1024 * 1024 }, (error, key) =>
+			error ? reject(error) : resolve(key)
+		)
+	);
 
 const sign = (payload: string) =>
 	createHmac('sha256', signingKey()).update(payload).digest('base64url');
 
-export const checkCredentials = (user: string, password: string) => {
+export const checkCredentials = async (user: string, password: string) => {
 	// Les dues comprovacions s'executen sempre, per no revelar quina ha fallat.
 	const userOk = safeEqual(user.trim().toLowerCase(), ADMIN_USER);
-	const passwordOk = timingSafeEqual(hashPassword(password), Buffer.from(ADMIN_PASSWORD_HASH, 'hex'));
+	const passwordOk = timingSafeEqual(await hashPassword(password), Buffer.from(ADMIN_PASSWORD_HASH, 'hex'));
 	return userOk && passwordOk;
 };
 
@@ -34,7 +41,7 @@ export const createSessionValue = () => {
 };
 
 const isValidSession = (value: string | undefined) => {
-	if (!value) return false;
+	if (!value || !sessionsAvailable()) return false;
 	const [payload, signature] = value.split('.');
 	if (!payload || !signature) return false;
 	if (!safeEqual(signature, sign(payload))) return false;

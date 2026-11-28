@@ -687,6 +687,18 @@ Astro.response.headers.set('Cache-Control', 'no-store');
 		let images: EditorImage[] = [];
 		let busy = false;
 		let dirty = false;
+		// Fotos pujades a Blob en aquest formulari que encara no s'han desat en cap projecte.
+		let saved = false;
+
+		const discardUploads = (urls: string[]) => {
+			if (urls.length === 0) return;
+			fetch('/api/admin/upload', {
+				method: 'DELETE',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ urls }),
+				keepalive: true,
+			}).catch(() => {});
+		};
 
 		const showNotice = (message: string) => {
 			notice.textContent = message;
@@ -771,10 +783,17 @@ Astro.response.headers.set('Cache-Control', 'no-store');
 					li.className = `thumb${image.status === 'uploading' ? ' is-uploading' : ''}${
 						image.status === 'failed' ? ' is-failed' : ''
 					}`;
-					const img = document.createElement('img');
-					img.src = image.preview;
-					img.alt = `Foto ${index + 1}`;
-					li.append(img);
+					if (image.preview) {
+						const img = document.createElement('img');
+						img.src = image.preview;
+						img.alt = `Foto ${index + 1}`;
+						li.append(img);
+					} else {
+						const missing = document.createElement('span');
+						missing.className = 'thumb-state';
+						missing.textContent = 'No trobada';
+						li.append(missing);
+					}
 
 					const cover = document.createElement('button');
 					cover.type = 'button';
@@ -798,6 +817,7 @@ Astro.response.headers.set('Cache-Control', 'no-store');
 					remove.addEventListener('click', () => {
 						images = images.filter((item) => item !== image);
 						if (image.preview.startsWith('blob:')) URL.revokeObjectURL(image.preview);
+						if (image.uploaded) discardUploads([image.uploaded]);
 						dirty = true;
 						renderThumbs();
 					});
@@ -879,6 +899,12 @@ Astro.response.headers.set('Cache-Control', 'no-store');
 						});
 						image.uploaded = url;
 						image.status = 'ready';
+						// Si mentrestant s'ha tret la foto o s'ha tancat el formulari, ja no cal.
+						if (!images.includes(image)) {
+							discardUploads([url]);
+							if (image.preview.startsWith('blob:')) URL.revokeObjectURL(image.preview);
+							return;
+						}
 					} catch (err) {
 						image.status = 'failed';
 						image.error = (err as Error).message;
@@ -937,6 +963,7 @@ Astro.response.headers.set('Cache-Control', 'no-store');
 				stored,
 			}));
 			deleteButton.hidden = !project;
+			saved = false;
 			draftButton.textContent = project && !project.esborrany ? 'Despublicar' : 'Desar esborrany';
 			publishButton.textContent = project && !project.esborrany ? 'Desar canvis' : 'Publicar';
 			showError('');
@@ -963,6 +990,7 @@ Astro.response.headers.set('Cache-Control', 'no-store');
 			closeEditor();
 		});
 		editor.addEventListener('close', () => {
+			if (!saved) discardUploads(images.flatMap((image) => (image.uploaded ? [image.uploaded] : [])));
 			for (const image of images) if (image.preview.startsWith('blob:')) URL.revokeObjectURL(image.preview);
 			images = [];
 			thumbs.replaceChildren();
@@ -1000,6 +1028,7 @@ Astro.response.headers.set('Cache-Control', 'no-store');
 				});
 				dirty = false;
 				busy = false;
+				saved = true;
 				editor.close();
 				showNotice(
 					publicar
@@ -1012,6 +1041,12 @@ Astro.response.headers.set('Cache-Control', 'no-store');
 				setBusy(false);
 			}
 		};
+
+		// Prémer Enter en un camp no ha de desar: el primer botó del formulari és "Desar esborrany"
+		// i, en un projecte publicat, el despublicaria.
+		form.addEventListener('keydown', (event) => {
+			if (event.key === 'Enter' && event.target instanceof HTMLInputElement) event.preventDefault();
+		});
 
 		form.addEventListener('submit', (event) => {
 			event.preventDefault();

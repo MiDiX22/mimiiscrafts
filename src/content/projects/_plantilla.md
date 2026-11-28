@@ -20,7 +20,7 @@ descripcio: >
   Una frase o un paràgraf curt que expliqui què és.
 tag: costura
 imatges:
-  - ./foto-1.jpg
-  - ./foto-2.jpg
+  - ./media/foto-1.jpg
+  - ./media/foto-2.jpg
 # youtube: https://www.youtube.com/watch?v=xxxxxxxxxxx
 ---
