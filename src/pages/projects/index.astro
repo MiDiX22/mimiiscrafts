@@ -25,6 +25,7 @@ const tags = [...new Set(projects.map((project) => project.data.tag))].sort((a, 
 
 const projectCards = await Promise.all(
 	projects.map(async (project) => ({
+		slug: project.slug,
 		titol: project.data.titol,
 		descripcio: project.data.descripcio,
 		youtubeId: youtubeId(project.data.youtube),
@@ -163,6 +164,13 @@ const projectCards = await Promise.all(
 
 	<dialog class="project-dialog" data-project-dialog aria-labelledby="project-dialog-title">
 		<div class="project-dialog-panel">
+			<button type="button" class="project-dialog-share" data-dialog-share aria-label="Copia l'enllaç del projecte">
+				<svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+					<path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5"></path>
+					<path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5"></path>
+				</svg>
+				<span data-share-label>Copia l'enllaç</span>
+			</button>
 			<button type="button" class="project-dialog-close" data-dialog-close aria-label="Tancar">
 				<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
 					<path d="M6 6l12 12M18 6 6 18"></path>
@@ -493,8 +501,27 @@ const projectCards = await Promise.all(
 		cursor: pointer;
 	}
 
+	.project-dialog-share {
+		position: absolute;
+		top: 0.8rem;
+		right: 3.3rem;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
+		height: 2.1rem;
+		padding: 0 0.8rem;
+		border: 0;
+		border-radius: 999px;
+		background: #d3cbfa;
+		color: #9e6dff;
+		font-family: 'Outfit', sans-serif;
+		font-size: 0.85rem;
+		font-weight: 600;
+		cursor: pointer;
+	}
+
 	.project-dialog-title {
-		margin: 0 2.4rem 0.7rem 0;
+		margin: 0 11rem 0.7rem 0;
 		font-family: 'Fraunces', Georgia, serif;
 		font-variation-settings: 'SOFT' 100, 'WONK' 1;
 		font-size: clamp(1.7rem, 3vw, 2.2rem);
@@ -629,6 +656,20 @@ const projectCards = await Promise.all(
 	}
 
 	@media (max-width: 700px) {
+		.project-dialog-share {
+			width: 2.1rem;
+			padding: 0;
+			justify-content: center;
+		}
+
+		.project-dialog-share span {
+			display: none;
+		}
+
+		.project-dialog-title {
+			margin-right: 5.4rem;
+		}
+
 		.projects-tools {
 			flex-direction: column;
 			align-items: stretch;
@@ -685,6 +726,7 @@ const projectCards = await Promise.all(
 		| { type: 'image'; src: string; thumb: string; alt: string }
 		| { type: 'video'; id: string };
 	type ProjectCard = {
+		slug: string;
 		titol: string;
 		descripcio: string;
 		youtubeId: string | null;
@@ -772,8 +814,39 @@ const projectCards = await Promise.all(
 			index = 0;
 			renderThumbs();
 			showSlide();
+			shareLabel.textContent = 'Copia l’enllaç';
+			// Cada projecte té la seva adreça: /projects#nom-del-projecte
+			history.replaceState(null, '', `#${project.slug}`);
 			if (!dialog.open) dialog.showModal();
 		};
+
+		const shareButton = dialog.querySelector<HTMLButtonElement>('[data-dialog-share]')!;
+		const shareLabel = dialog.querySelector<HTMLElement>('[data-share-label]')!;
+		shareButton.addEventListener('click', async () => {
+			const url = location.href;
+			// Al mòbil s'obre el menú de compartir; a l'ordinador es copia l'enllaç.
+			if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+				try {
+					await navigator.share({ title: title.textContent ?? '', url });
+					return;
+				} catch (error) {
+					if ((error as DOMException).name === 'AbortError') return;
+				}
+			}
+			try {
+				await navigator.clipboard.writeText(url);
+				shareLabel.textContent = 'Copiat!';
+			} catch {
+				prompt('Copia aquest enllaç:', url);
+			}
+		});
+
+		const openFromHash = () => {
+			const slug = decodeURIComponent(location.hash.slice(1));
+			const projectIndex = projects.findIndex((project) => project.slug === slug);
+			if (projectIndex !== -1) openProject(projectIndex);
+		};
+		window.addEventListener('hashchange', openFromHash);
 
 		document.querySelectorAll<HTMLButtonElement>('[data-project-open]').forEach((button) => {
 			button.addEventListener('click', () => {
@@ -797,11 +870,14 @@ const projectCards = await Promise.all(
 		dialog.addEventListener('close', () => {
 			stage.replaceChildren();
 			thumbs.replaceChildren();
+			if (location.hash) history.replaceState(null, '', location.pathname + location.search);
 		});
 		dialog.addEventListener('keydown', (event) => {
 			if (event.key === 'ArrowLeft') step(-1);
 			if (event.key === 'ArrowRight') step(1);
 		});
+
+		openFromHash();
 	};
 
 	const fold = (value: string) =>
