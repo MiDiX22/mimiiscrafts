@@ -9,7 +9,7 @@ import stickerTela from '../../images/stickers/tela.png';
 import stickerTote from '../../images/stickers/tote.png';
 import stickerPinzells from '../../images/stickers/pinzells.png';
 
-const projects = (await getCollection('projects')).sort((a, b) =>
+const projects = (await getCollection('projects', (project) => !project.data.esborrany)).sort((a, b) =>
 	a.data.titol.localeCompare(b.data.titol, 'ca')
 );
 
@@ -30,9 +30,10 @@ const projectCards = await Promise.all(
 		youtubeId: youtubeId(project.data.youtube),
 		imatges: await Promise.all(
 			project.data.imatges.map(async (imatge, index) => {
+				const remote = typeof imatge === 'string';
 				const [optimized, thumb] = await Promise.all([
-					getImage({ src: imatge, width: 1400 }),
-					getImage({ src: imatge, width: 240 }),
+					getImage({ src: imatge, width: 1400, inferSize: remote }),
+					getImage({ src: imatge, width: 240, inferSize: remote }),
 				]);
 				return {
 					src: optimized.src,
@@ -141,6 +142,7 @@ const projectCards = await Promise.all(
 									<div class="project-media">
 										<Image
 											src={project.data.imatges[0]}
+											inferSize={typeof project.data.imatges[0] === 'string'}
 											alt=""
 											class="project-photo"
 											widths={[360, 540, 720]}
