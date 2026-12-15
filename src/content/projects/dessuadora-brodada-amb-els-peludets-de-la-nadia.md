@@ -13,5 +13,4 @@ imatges:
   - https://qktgm1xs90dtol8h.public.blob.vercel-storage.com/projectes/foto-QJ2mYwZLJdsbN8nVriGE6pEetoHiSR.jpg
   - https://qktgm1xs90dtol8h.public.blob.vercel-storage.com/projectes/foto-q61cv6GOi1BiDgQgqXzZVKAJExGZk6.jpg
   - https://qktgm1xs90dtol8h.public.blob.vercel-storage.com/projectes/foto-chjNhkZJxPMtOK88IXmOQ1VqHcCqJQ.jpg
-esborrany: true
 ---
