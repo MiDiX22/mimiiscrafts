@@ -7,5 +7,4 @@ tag: costura
 imatges:
   - https://qktgm1xs90dtol8h.public.blob.vercel-storage.com/projectes/foto-EOrOkKKSycfnc0Lio7ikCZdxCI012m.jpg
   - https://qktgm1xs90dtol8h.public.blob.vercel-storage.com/projectes/foto-89H1RvlrGteDtVEJ0wR8t3L9pRMMgs.jpg
-esborrany: true
 ---
