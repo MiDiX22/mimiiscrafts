@@ -11,5 +11,4 @@ tag: costura
 imatges:
   - https://qktgm1xs90dtol8h.public.blob.vercel-storage.com/projectes/foto-gnYevuP4UpDcShUNtB4qx6mLyptxwI.jpg
   - https://qktgm1xs90dtol8h.public.blob.vercel-storage.com/projectes/foto-pXsWtXaiHn3ccffqrInBWaYJ3QMKTT.jpg
-esborrany: true
 ---
