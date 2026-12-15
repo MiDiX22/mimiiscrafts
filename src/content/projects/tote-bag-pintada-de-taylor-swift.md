@@ -8,5 +8,4 @@ tag: pintura
 imatges:
   - https://qktgm1xs90dtol8h.public.blob.vercel-storage.com/projectes/foto-jJEVEaQJbCisWWHigFInuhbrZ4WnV5.jpg
   - https://qktgm1xs90dtol8h.public.blob.vercel-storage.com/projectes/foto-bekr1EaiwBVEfKOJzAT0eJSDSEdMcY.jpg
-esborrany: true
 ---
