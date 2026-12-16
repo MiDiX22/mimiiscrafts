@@ -1013,47 +1013,6 @@ const trips = [
 			window.addEventListener('scroll', onScroll, { passive: true });
 			window.addEventListener('resize', onScroll);
 		}
-
-		let anchor = 0;
-		let peak = window.scrollY;
-		let handoff = false;
-
-		const contentStartsAt = () => Math.max(0, stage.offsetHeight - window.innerHeight);
-
-		window.addEventListener(
-			'scroll',
-			() => {
-				if (handoff) return;
-				const y = window.scrollY;
-				const start = contentStartsAt();
-
-				const nowAtTop = y <= 8;
-				if (nowAtTop && peak > start + 24) anchor = peak;
-				if (y > peak) peak = y;
-				if (nowAtTop) peak = anchor > 0 ? anchor : 0;
-
-				if (anchor <= start + 24 || y < start) return;
-
-				const target = anchor;
-				anchor = 0;
-				peak = target;
-				handoff = true;
-				window.scrollTo(0, target);
-				handoff = false;
-			},
-			{ passive: true }
-		);
-
-		document.addEventListener(
-			'click',
-			(event) => {
-				const link = event.target instanceof Element ? event.target.closest('a') : null;
-				if (!link) return;
-				anchor = 0;
-				peak = window.scrollY;
-			},
-			true
-		);
 	};
 
 	initHomeTransition();
