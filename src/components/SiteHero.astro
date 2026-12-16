@@ -1,17 +1,14 @@
 ---
-import { Image } from 'astro:assets';
+import { Image, getImage } from 'astro:assets';
 import fondo from '../images/fondo.jpg';
 import logoLila from '../images/logos/logoTextLila.png';
 import logoBlanc from '../images/logos/logoTextBlanc.png';
 import stickerFils from '../images/stickers/fils.png';
 import stickerEstisores from '../images/stickers/estisores.png';
-import stickerLlana from '../images/stickers/llana.png';
 import stickerMetro from '../images/stickers/metro.png';
 import stickerTela from '../images/stickers/tela.png';
 import stickerMaquina from '../images/stickers/maquinaCosir.png';
-import stickerTote from '../images/stickers/tote.png';
 import stickerPinzells from '../images/stickers/pinzells.png';
-import stickerPistola from '../images/stickers/pistolaSilicona.png';
 
 interface Props {
 	variant: 'scroll' | 'pull';
@@ -20,6 +17,9 @@ interface Props {
 
 const { variant, active } = Astro.props;
 
+// Textura iridescent optimitzada: es fa servir com a fons emmascarat i per pintar el traç del cursor.
+const textura = await getImage({ src: fondo, width: 2560, format: 'webp', quality: 80 });
+
 const navLinks = [
 	{ href: '/#about', label: 'Sobre mi', id: 'about' },
 	{ href: '/projects', label: 'Projectes', id: 'projects' },
@@ -27,15 +27,12 @@ const navLinks = [
 ];
 
 const stickers = [
-	{ src: stickerFils, className: 'sticker sticker--fils', width: 220 },
-	{ src: stickerEstisores, className: 'sticker sticker--estisores', width: 170 },
-	{ src: stickerLlana, className: 'sticker sticker--llana', width: 140 },
-	{ src: stickerMetro, className: 'sticker sticker--metro', width: 190 },
-	{ src: stickerTela, className: 'sticker sticker--tela', width: 150 },
+	{ src: stickerFils, className: 'sticker sticker--fils', width: 190 },
+	{ src: stickerEstisores, className: 'sticker sticker--estisores', width: 120 },
 	{ src: stickerMaquina, className: 'sticker sticker--maquina', width: 170 },
-	{ src: stickerTote, className: 'sticker sticker--tote', width: 130 },
-	{ src: stickerPinzells, className: 'sticker sticker--pinzells', width: 120 },
-	{ src: stickerPistola, className: 'sticker sticker--pistola', width: 140 },
+	{ src: stickerTela, className: 'sticker sticker--tela', width: 104 },
+	{ src: stickerPinzells, className: 'sticker sticker--pinzells', width: 84 },
+	{ src: stickerMetro, className: 'sticker sticker--metro', width: 150 },
 ];
 ---
 
@@ -43,11 +40,14 @@ const stickers = [
 	class:list={['hero-pin', variant === 'pull' ? 'is-pull' : 'is-scroll']}
 	data-hero-pin
 	data-hero-mode={variant}
-	style={`--p: ${variant === 'pull' ? '1' : '0'}; --fondo: url(${fondo.src})`}
+	data-textura={textura.src}
+	style={`--p: ${variant === 'pull' ? '1' : '0'}; --fondo: url(${textura.src})`}
 >
-	<div class="hero-bg" aria-hidden="true"></div>
-	<div class="hero-light" aria-hidden="true"></div>
-	<canvas class="hero-glitter" data-hero-glitter aria-hidden="true"></canvas>
+	<div class="hero-texture" aria-hidden="true">
+		<div class="hero-bg"></div>
+	</div>
+	<canvas class="hero-trail" data-hero-trail aria-hidden="true"></canvas>
+	<div class="hero-frame" aria-hidden="true"></div>
 
 	<div class="hero-stickers" aria-hidden="true">
 		{
@@ -63,6 +63,52 @@ const stickers = [
 			))
 		}
 	</div>
+
+	<p class="hero-eyebrow">Taller · Pintura · Costura</p>
+
+	<div class="hero-logo-wrap">
+		<a href="/" class="logo-home" aria-label="Mimi's Crafts — Inici">
+			<span class="logo-stack" aria-hidden="true">
+				<Image
+					src={logoLila}
+					alt=""
+					class="hero-logo hero-logo--lila"
+					widths={[720, 1100, 1600]}
+					sizes="(max-width: 640px) 86vw, 40rem"
+					loading="eager"
+					fetchpriority="high"
+				/>
+				<Image
+					src={logoBlanc}
+					alt=""
+					class="hero-logo hero-logo--blanc"
+					widths={[720, 1100, 1600]}
+					sizes="(max-width: 640px) 86vw, 40rem"
+					loading="eager"
+					fetchpriority="high"
+				/>
+			</span>
+			<span class="sr-only">Mimi's Crafts</span>
+		</a>
+	</div>
+
+	<div class="hero-intro">
+		<p class="hero-tagline">Creacions fetes amb molt d'amor, fil i algun desordre.</p>
+		<svg class="hero-stitch" aria-hidden="true" width="180" height="18" viewBox="0 0 180 18" fill="none" stroke="#9e6dff" stroke-width="2" stroke-linecap="round" stroke-dasharray="7 7">
+			<path d="M2 9c20-12 40 12 60 0s40-12 58 0 40 12 58 0"></path>
+		</svg>
+		<nav class="hero-pills" aria-label="Seccions">
+			{
+				navLinks.map((link) => (
+					<a href={link.href} class="pill">
+						{link.label}
+					</a>
+				))
+			}
+		</nav>
+	</div>
+
+	<canvas class="hero-glitter" data-hero-glitter aria-hidden="true"></canvas>
 
 	<div class="header-chrome">
 		<div class="header-top">
@@ -91,34 +137,6 @@ const stickers = [
 			</div>
 		</div>
 	</div>
-
-	<div class="hero-logo-wrap">
-		<a href="/" class="logo-home" aria-label="Mimi's Crafts — Inici">
-			<span class="logo-stack" aria-hidden="true">
-				<Image
-					src={logoLila}
-					alt=""
-					class="hero-logo hero-logo--lila"
-					widths={[720, 1100, 1600]}
-					sizes="(max-width: 640px) 90vw, 46rem"
-					loading="eager"
-					fetchpriority="high"
-				/>
-				<Image
-					src={logoBlanc}
-					alt=""
-					class="hero-logo hero-logo--blanc"
-					widths={[720, 1100, 1600]}
-					sizes="(max-width: 640px) 90vw, 46rem"
-					loading="eager"
-					fetchpriority="high"
-				/>
-			</span>
-			<span class="sr-only">Mimi's Crafts</span>
-		</a>
-	</div>
-
-	<p class="hero-tagline">Creacions fetes amb molt d'amor, fil i algun desordre.</p>
 
 	<nav class="header-nav" id="site-hero-nav" aria-label="Principal" data-hero-nav>
 		<ul class="nav-list">
@@ -150,13 +168,28 @@ const stickers = [
 
 	.hero-pin {
 		--p: 0;
-		--logo-scale: calc(1 - (0.69 * var(--p)));
+		--q: calc(1 - var(--p));
+		--purple: #5e35b8;
+		--logo-w: min(40rem, 86vw);
+		--logo-y: 42%;
+		--logo-scale: calc(1 - (0.64 * var(--p)));
+		/* Parallax del cursor, s'apaga a mesura que el banner es plega */
+		--mx: calc(var(--px, 0) * var(--q));
+		--my: calc(var(--py, 0) * var(--q));
+		/* Taques de textura */
+		--blob-a-r: calc(clamp(9rem, 20vw, 16.25rem) + var(--p) * max(120vw, 94rem));
+		--blob-a-x: calc(100% - clamp(3rem, 8.6vw, 6.9rem) - var(--mx) * 1rem);
+		--blob-a-y: calc(3.1rem - var(--my) * 0.75rem);
+		--blob-b-r: calc((clamp(8rem, 18.75vw, 15rem) + var(--p) * 28rem) * max(0, 1 - var(--p) * 1.4));
+		--blob-b-x: calc(6.25rem - var(--mx) * 1rem);
+		--blob-b-y: calc(100% - 0.6rem - var(--my) * 0.75rem);
 		z-index: 40;
 		height: calc(100dvh - ((100dvh - var(--end-h)) * var(--p)));
 		min-height: var(--end-h);
 		overflow: hidden;
 		isolation: isolate;
-		background: #e6dcf5;
+		background: #f7f4ef;
+		font-family: 'Outfit', sans-serif;
 	}
 
 	.hero-pin.is-scroll {
@@ -172,54 +205,55 @@ const stickers = [
 		width: 100%;
 	}
 
-	.hero-bg {
+	.hero-texture {
 		position: absolute;
 		inset: 0;
 		z-index: 0;
+		pointer-events: none;
+		-webkit-mask-image:
+			radial-gradient(circle var(--blob-a-r) at var(--blob-a-x) var(--blob-a-y), #000 98%, transparent 100%),
+			radial-gradient(circle var(--blob-b-r) at var(--blob-b-x) var(--blob-b-y), #000 98%, transparent 100%);
+		mask-image:
+			radial-gradient(circle var(--blob-a-r) at var(--blob-a-x) var(--blob-a-y), #000 98%, transparent 100%),
+			radial-gradient(circle var(--blob-b-r) at var(--blob-b-x) var(--blob-b-y), #000 98%, transparent 100%);
+	}
+
+	.hero-bg {
+		position: absolute;
+		inset: 0;
 		background-image: var(--fondo);
 		background-size: cover;
 		background-position: center;
 		background-repeat: no-repeat;
-		transform: scale(calc(1.16 - 0.1 * var(--p)))
-			translate3d(
-				calc(var(--px, 0) * -2.6% * (1 - var(--p))),
-				calc(var(--py, 0) * -1.8% * (1 - var(--p))),
-				0
-			);
-		pointer-events: none;
+		transform: scale(calc(1.16 - 0.1 * var(--p))) translate3d(calc(var(--mx) * -2.2%), calc(var(--my) * -1.6%), 0);
 	}
 
-	.hero-light {
-		position: absolute;
-		inset: 0;
-		z-index: 2;
-		pointer-events: none;
-		opacity: calc(var(--hover, 0) * clamp(0, 1 - var(--p) * 1.25, 1));
-		background:
-			radial-gradient(
-				circle 1.35rem at var(--lx, 50%) var(--ly, 42%),
-				rgba(255, 255, 255, 0.95),
-				transparent 72%
-			),
-			radial-gradient(
-				circle 16rem at var(--lx, 50%) var(--ly, 42%),
-				rgba(255, 255, 255, 0.72) 0%,
-				rgba(255, 236, 252, 0.28) 32%,
-				rgba(214, 232, 255, 0.08) 52%,
-				transparent 70%
-			);
-		mix-blend-mode: screen;
-		transition: opacity 0.45s ease;
-	}
-
+	.hero-trail,
 	.hero-glitter {
 		position: absolute;
 		inset: 0;
-		z-index: 2;
 		width: 100%;
 		height: 100%;
 		pointer-events: none;
-		opacity: clamp(0, 1 - var(--p) * 1.35, 1);
+	}
+
+	.hero-trail {
+		z-index: 0;
+	}
+
+	.hero-glitter {
+		z-index: 3;
+		opacity: var(--q);
+	}
+
+	.hero-frame {
+		position: absolute;
+		inset: clamp(0.85rem, 2.2vw, 1.75rem);
+		z-index: 1;
+		border: 2px dashed #b9a5f2;
+		border-radius: clamp(1.5rem, 2.8vw, 2.25rem);
+		opacity: clamp(0, 1 - var(--p) * 2, 1);
+		pointer-events: none;
 	}
 
 	.hero-stickers {
@@ -228,7 +262,6 @@ const stickers = [
 		z-index: 1;
 		pointer-events: none;
 		opacity: clamp(0, 1 - (var(--p) * 1.55), 1);
-		transform: scale(calc(1 + (0.08 * var(--p))));
 		filter: blur(calc(var(--p) * 2px));
 	}
 
@@ -240,94 +273,62 @@ const stickers = [
 		height: auto;
 		max-width: none;
 		user-select: none;
-		filter: drop-shadow(0 6px 14px rgba(90, 70, 130, 0.14));
-		transform: translate3d(
-				calc(var(--px, 0) * var(--shift) * (1 - var(--p))),
-				calc(var(--py, 0) * var(--shift) * (1 - var(--p))),
-				0
-			)
-			rotate(var(--tilt));
+		filter: drop-shadow(0 8px 16px rgba(90, 70, 130, 0.16));
+		transform: translate3d(calc(var(--mx) * var(--shift)), calc(var(--my) * var(--shift)), 0) rotate(var(--tilt));
 	}
 
 	.sticker--fils {
-		--shift: 1.85rem;
-		--tilt: -10deg;
-		top: 3%;
-		left: 1.5%;
-		width: clamp(7.5rem, 18vw, 13rem);
+		--shift: 1.625rem;
+		--tilt: -8deg;
+		top: 7.2%;
+		right: 9.4%;
+		width: clamp(7rem, 14.8vw, 12rem);
 		animation: sticker-float 7s ease-in-out infinite alternate;
 	}
 
 	.sticker--estisores {
-		--shift: 1.35rem;
+		--shift: 1.125rem;
 		--tilt: 18deg;
-		top: 4%;
-		right: 2%;
-		width: clamp(5.5rem, 13vw, 9.5rem);
+		top: 20.8%;
+		right: 4%;
+		width: clamp(4.5rem, 9.4vw, 7.5rem);
 		animation: sticker-float 8s ease-in-out 0.4s infinite alternate-reverse;
 	}
 
-	.sticker--llana {
-		--shift: 1.05rem;
-		--tilt: -6deg;
-		top: 38%;
-		left: 3%;
-		width: clamp(4.5rem, 11vw, 8rem);
-		animation: sticker-float 6.5s ease-in-out 0.2s infinite alternate;
-	}
-
-	.sticker--metro {
-		--shift: 1.55rem;
-		--tilt: 12deg;
-		top: 32%;
-		right: 2.5%;
-		width: clamp(6.5rem, 15vw, 11rem);
-		animation: sticker-float 7.5s ease-in-out 0.6s infinite alternate-reverse;
-	}
-
-	.sticker--tela {
-		--shift: 1.2rem;
-		--tilt: -14deg;
-		bottom: 16%;
-		left: 3.5%;
-		width: clamp(5rem, 12vw, 8.5rem);
-		animation: sticker-float 8.5s ease-in-out 0.3s infinite alternate;
-	}
-
 	.sticker--maquina {
-		--shift: 1.45rem;
-		--tilt: 8deg;
-		bottom: 12%;
-		right: 3%;
-		width: clamp(5.5rem, 13vw, 9.5rem);
+		--shift: 1.375rem;
+		--tilt: -6deg;
+		bottom: 8%;
+		left: 5.5%;
+		width: clamp(6rem, 13.3vw, 10.6rem);
 		animation: sticker-float 7.2s ease-in-out 0.5s infinite alternate-reverse;
 	}
 
-	.sticker--tote {
-		--shift: 0.85rem;
-		--tilt: 6deg;
-		bottom: 3%;
-		left: 22%;
-		width: clamp(4rem, 10vw, 7.5rem);
-		animation: sticker-float 9s ease-in-out 0.1s infinite alternate;
+	.sticker--tela {
+		--shift: 0.875rem;
+		--tilt: -14deg;
+		bottom: 36.4%;
+		left: 4.4%;
+		width: clamp(4rem, 8.1vw, 6.5rem);
+		animation: sticker-float 8.5s ease-in-out 0.3s infinite alternate;
 	}
 
 	.sticker--pinzells {
-		--shift: 0.7rem;
-		--tilt: -20deg;
-		top: 14%;
-		left: 20%;
-		width: clamp(3.5rem, 9vw, 6.5rem);
+		--shift: 0.625rem;
+		--tilt: -16deg;
+		top: 9.2%;
+		left: 6.4%;
+		width: clamp(3.5rem, 6.6vw, 5.25rem);
 		animation: sticker-float 6.8s ease-in-out 0.7s infinite alternate-reverse;
 	}
 
-	.sticker--pistola {
-		--shift: 0.75rem;
-		--tilt: 16deg;
-		top: 15%;
-		right: 18%;
-		width: clamp(4rem, 10vw, 7.5rem);
-		animation: sticker-float 8.2s ease-in-out 0.25s infinite alternate;
+	.sticker--metro {
+		--shift: 1.25rem;
+		--tilt: 10deg;
+		bottom: 9.7%;
+		right: 6.6%;
+		width: clamp(5.5rem, 11.7vw, 9.4rem);
+		animation: sticker-float 7.5s ease-in-out 0.6s infinite alternate;
 	}
 
 	@keyframes sticker-float {
@@ -339,12 +340,101 @@ const stickers = [
 		}
 	}
 
+	/* Text del banner: eyebrow, frase, puntada i botons */
+	.hero-eyebrow,
+	.hero-intro {
+		position: absolute;
+		z-index: 2;
+		left: 0;
+		right: 0;
+		opacity: clamp(0, 1 - var(--p) * 1.8, 1);
+		transform: translate3d(calc(var(--mx) * 0.25rem), calc(var(--my) * 0.19rem - var(--p) * 1.25rem), 0);
+	}
+
+	.hero-eyebrow {
+		bottom: calc(100% - var(--logo-y) + var(--logo-w) * 0.19);
+		margin: 0;
+		text-align: center;
+		font-size: 0.875rem;
+		font-weight: 600;
+		letter-spacing: 0.16em;
+		text-transform: uppercase;
+		color: var(--purple);
+		pointer-events: none;
+	}
+
+	.hero-intro {
+		top: calc(var(--logo-y) + var(--logo-w) * 0.195);
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: clamp(1rem, 2.4vh, 1.4rem);
+		padding: 0 1.25rem;
+	}
+
+	.hero-pin.is-pull .hero-intro,
+	.hero-pin.is-complete .hero-intro {
+		pointer-events: none;
+	}
+
+	.hero-tagline {
+		margin: 0;
+		max-width: 38.75rem;
+		text-align: center;
+		text-wrap: balance;
+		font-family: 'Fraunces', Georgia, serif;
+		font-style: italic;
+		font-weight: 500;
+		font-variation-settings: 'SOFT' 100, 'WONK' 1;
+		font-size: clamp(1.35rem, 2.5vw, 2rem);
+		line-height: 1.3;
+		color: var(--purple);
+	}
+
+	.hero-stitch {
+		display: block;
+		width: clamp(8rem, 14vw, 11.25rem);
+		height: auto;
+	}
+
+	.hero-pills {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 0.875rem;
+		margin-top: 0.4rem;
+	}
+
+	.pill {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		padding: 0 1.5rem;
+		border-radius: 999px;
+		background: #fff;
+		color: var(--purple);
+		text-decoration: none;
+		font-size: 0.875rem;
+		font-weight: 600;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		box-shadow: 0 12px 28px rgba(90, 70, 130, 0.12);
+		transition: color 0.2s ease, transform 0.2s ease;
+	}
+
+	.pill:hover {
+		color: #3f2385;
+		text-decoration: none;
+		transform: translateY(-2px);
+	}
+
+	/* Capçalera plegada */
 	.header-chrome {
 		position: absolute;
 		top: 0;
 		left: 0;
 		right: 0;
-		z-index: 3;
+		z-index: 4;
 		height: var(--header-h);
 		opacity: clamp(0, (var(--p) - 0.35) / 0.35, 1);
 		pointer-events: none;
@@ -435,14 +525,10 @@ const stickers = [
 		position: absolute;
 		z-index: 4;
 		left: 50%;
-		top: calc((50% * (1 - var(--p))) + (var(--header-h) * 0.5 * var(--p)));
-		width: min(46rem, 90vw);
+		top: calc((var(--logo-y) * var(--q)) + (var(--header-h) * 0.5 * var(--p)));
+		width: var(--logo-w);
 		transform: translate(-50%, -50%) scale(var(--logo-scale))
-			translate3d(
-				calc(var(--px, 0) * 0.55rem * (1 - var(--p))),
-				calc(var(--py, 0) * 0.4rem * (1 - var(--p))),
-				0
-			);
+			translate3d(calc(var(--mx) * 0.5rem), calc(var(--my) * 0.3rem), 0);
 		transform-origin: center center;
 		line-height: 0;
 		pointer-events: none;
@@ -483,35 +569,11 @@ const stickers = [
 		width: 100%;
 		height: 100%;
 		object-fit: contain;
-		opacity: var(--p);
+		opacity: clamp(0, var(--p) * 1.4 - 0.4, 1);
 	}
 
 	.hero-logo--lila {
-		opacity: calc(1 - var(--p));
-	}
-
-	.hero-tagline {
-		position: absolute;
-		z-index: 3;
-		left: 50%;
-		top: calc(50% + clamp(4.6rem, 16vw, 8.5rem));
-		margin: 0;
-		width: min(38rem, 90vw);
-		text-align: center;
-		font-family: 'Outfit', sans-serif;
-		font-size: clamp(1.3rem, 3.1vw, 1.7rem);
-		font-weight: 600;
-		line-height: 1.45;
-		color: #fff;
-		text-shadow: 0 1px 10px rgba(120, 100, 160, 0.35);
-		opacity: clamp(0, 1 - var(--p) * 1.8, 1);
-		transform: translateX(-50%) translateY(calc(var(--p) * -1.25rem))
-			translate3d(
-				calc(var(--px, 0) * 0.35rem * (1 - var(--p))),
-				calc(var(--py, 0) * 0.25rem * (1 - var(--p))),
-				0
-			);
-		pointer-events: none;
+		opacity: clamp(0, 1 - var(--p) * 1.4, 1);
 	}
 
 	.header-nav {
@@ -519,11 +581,22 @@ const stickers = [
 		left: 0;
 		right: 0;
 		bottom: 0;
-		z-index: 3;
+		z-index: 4;
 		height: var(--nav-h);
-		background: #d3bdff;
+		background: var(--purple);
 		opacity: clamp(0, (var(--p) - 0.55) / 0.35, 1);
 		transform: translateY(calc((1 - clamp(0, (var(--p) - 0.55) / 0.35, 1)) * 100%));
+		pointer-events: none;
+	}
+
+	/* La puntada de la barra del menú */
+	.header-nav::before {
+		content: '';
+		position: absolute;
+		left: 0;
+		right: 0;
+		top: 4px;
+		border-top: 1.5px dashed rgba(255, 255, 255, 0.45);
 		pointer-events: none;
 	}
 
@@ -548,9 +621,9 @@ const stickers = [
 		display: inline-block;
 		color: #fff;
 		font-family: 'Outfit', sans-serif;
-		font-size: 0.72rem;
+		font-size: 0.78rem;
 		font-weight: 500;
-		letter-spacing: 0.14em;
+		letter-spacing: 0.12em;
 		text-transform: uppercase;
 		text-decoration: none;
 	}
@@ -558,38 +631,57 @@ const stickers = [
 	.nav-link:hover,
 	.nav-link.is-active {
 		color: #fff;
-		text-decoration: none;
-		opacity: 0.9;
+		text-decoration: underline;
+		text-underline-offset: 0.45em;
 	}
 
 	.nav-link.is-active {
 		font-weight: 700;
-		opacity: 1;
 	}
 
 	@media (max-width: 768px) {
+		.hero-pin {
+			--logo-y: 38%;
+		}
+
 		.sticker--pinzells,
-		.sticker--pistola,
-		.sticker--tote {
+		.sticker--tela {
 			display: none;
 		}
 
 		.sticker--fils {
-			width: clamp(5.5rem, 28vw, 8rem);
+			top: 4.5%;
+			right: 6%;
+			width: clamp(5rem, 24vw, 7rem);
 		}
 
-		.sticker--estisores,
+		.sticker--estisores {
+			top: 15%;
+			width: clamp(3.75rem, 16vw, 5rem);
+		}
+
 		.sticker--maquina {
-			width: clamp(4.5rem, 22vw, 7rem);
-		}
-
-		.sticker--llana,
-		.sticker--tela {
-			width: clamp(4rem, 20vw, 6.5rem);
+			bottom: 4%;
+			width: clamp(4.5rem, 20vw, 6rem);
 		}
 
 		.sticker--metro {
-			width: clamp(5rem, 26vw, 8rem);
+			bottom: 5%;
+			width: clamp(4.5rem, 22vw, 6.5rem);
+		}
+
+		.hero-eyebrow {
+			font-size: 0.75rem;
+		}
+
+		.hero-pills {
+			gap: 0.5rem;
+		}
+
+		.pill {
+			padding: 0 1rem;
+			font-size: 0.75rem;
+			letter-spacing: 0.1em;
 		}
 
 		.menu-toggle {
@@ -636,9 +728,11 @@ const stickers = [
 			pointer-events: auto;
 		}
 
-		.hero-tagline,
+		.hero-eyebrow,
+		.hero-intro,
+		.hero-frame,
 		.hero-stickers,
-		.hero-light,
+		.hero-trail,
 		.hero-glitter {
 			display: none;
 		}
@@ -650,28 +744,44 @@ const stickers = [
 </style>
 
 <script>
-	const initHeroGlow = (pin: HTMLElement) => {
-		const canvas = pin.querySelector<HTMLCanvasElement>('[data-hero-glitter]');
+	type Spark = {
+		id: number;
+		x: number;
+		y: number;
+		size: number;
+		life: number;
+		decay: number;
+		vx: number;
+		vy: number;
+		color: string;
+		star: boolean;
+	};
+
+	type TrailPoint = { x: number; y: number; life: number };
+
+	const initHeroEffects = (pin: HTMLElement) => {
+		const glitter = pin.querySelector<HTMLCanvasElement>('[data-hero-glitter]');
+		const trailCanvas = pin.querySelector<HTMLCanvasElement>('[data-hero-trail]');
 		const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-		if (!canvas || !finePointer) return;
+		if (!glitter || !trailCanvas || !finePointer) return;
 
-		const ctx = canvas.getContext('2d');
-		if (!ctx) return;
+		const gctx = glitter.getContext('2d');
+		const tctx = trailCanvas.getContext('2d');
+		if (!gctx || !tctx) return;
 
-		const colors = ['#ffffff', '#fff6dc', '#ffe7fb', '#f4ecff', '#e7f6ff'];
-		const sparks: {
-			x: number;
-			y: number;
-			size: number;
-			life: number;
-			decay: number;
-			spin: number;
-			spinSpeed: number;
-			vx: number;
-			vy: number;
-			color: string;
-			star: boolean;
-		}[] = [];
+		// La textura que el traç del cursor descobreix
+		const texture = new Image();
+		let textureReady = false;
+		texture.decoding = 'async';
+		texture.onload = () => {
+			textureReady = true;
+		};
+		if (pin.dataset.textura) texture.src = pin.dataset.textura;
+
+		const colors = ['#9e6dff', '#b8cefd', '#d3cbfa', '#ffd98a', '#ffb8e8', '#ffffff'];
+		const sparks: Spark[] = [];
+		let trail: TrailPoint[] = [];
+		let seq = 0;
 
 		let targetX = 0;
 		let targetY = 0;
@@ -682,9 +792,11 @@ const stickers = [
 		let inside = false;
 		let running = false;
 		let frame = 0;
+		let lastTime = 0;
 
-		const resize = () => {
-			const rect = pin.getBoundingClientRect();
+		const progress = () => Number.parseFloat(pin.style.getPropertyValue('--p')) || 0;
+
+		const resize = (canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D, rect: DOMRect) => {
 			const dpr = Math.min(window.devicePixelRatio || 1, 2);
 			const width = Math.max(1, Math.round(rect.width * dpr));
 			const height = Math.max(1, Math.round(rect.height * dpr));
@@ -698,47 +810,106 @@ const stickers = [
 		const spawn = (x: number, y: number, count: number) => {
 			for (let i = 0; i < count; i += 1) {
 				const angle = Math.random() * Math.PI * 2;
-				const radius = Math.random() ** 0.55 * 86;
+				const radius = Math.random() ** 0.55 * 80;
 				const star = Math.random() < 0.62;
 				sparks.push({
+					id: seq++,
 					x: x + Math.cos(angle) * radius,
 					y: y + Math.sin(angle) * radius,
-					size: star ? 2.4 + Math.random() * 5.2 : 1.1 + Math.random() * 2.1,
-					life: 0.55 + Math.random() * 0.45,
-					decay: 0.008 + Math.random() * 0.016,
-					spin: Math.random() * Math.PI,
-					spinSpeed: (Math.random() - 0.5) * 0.08,
-					vx: (Math.random() - 0.5) * 0.28,
-					vy: -0.08 - Math.random() * 0.28,
+					size: star ? 6 + Math.random() * 10 : 3 + Math.random() * 3,
+					life: 0.6 + Math.random() * 0.4,
+					decay: 0.01 + Math.random() * 0.015,
+					vx: (Math.random() - 0.5) * 0.3,
+					vy: -0.1 - Math.random() * 0.3,
 					color: colors[Math.floor(Math.random() * colors.length)] ?? '#ffffff',
 					star,
 				});
 			}
-			if (sparks.length > 160) sparks.splice(0, sparks.length - 160);
+			if (sparks.length > 140) sparks.splice(0, sparks.length - 140);
 		};
 
-		const drawStar = (x: number, y: number, radius: number) => {
-			ctx.beginPath();
-			ctx.moveTo(x, y - radius);
-			ctx.quadraticCurveTo(x, y, x + radius, y);
-			ctx.quadraticCurveTo(x, y, x, y + radius);
-			ctx.quadraticCurveTo(x, y, x - radius, y);
-			ctx.quadraticCurveTo(x, y, x, y - radius);
-			ctx.fill();
+		const addTrail = (x: number, y: number) => {
+			const last = trail[trail.length - 1];
+			if (!last || last.life < 0.95) {
+				trail.push({ x, y, life: 1 });
+			} else {
+				const distance = Math.hypot(x - last.x, y - last.y);
+				const steps = Math.min(12, Math.floor(distance / 14));
+				for (let i = 1; i <= steps; i += 1) {
+					trail.push({ x: last.x + ((x - last.x) * i) / steps, y: last.y + ((y - last.y) * i) / steps, life: 1 });
+				}
+			}
+			if (trail.length > 90) trail = trail.slice(trail.length - 90);
 		};
 
-		const tick = () => {
-			currentX += (targetX - currentX) * 0.075;
-			currentY += (targetY - currentY) * 0.075;
+		const drawStar = (x: number, y: number, size: number) => {
+			const r = size / 2;
+			const w = r * 0.2;
+			gctx.beginPath();
+			gctx.moveTo(x, y - r);
+			gctx.lineTo(x + w, y - w);
+			gctx.lineTo(x + r, y);
+			gctx.lineTo(x + w, y + w);
+			gctx.lineTo(x, y + r);
+			gctx.lineTo(x - w, y + w);
+			gctx.lineTo(x - r, y);
+			gctx.lineTo(x - w, y - w);
+			gctx.closePath();
+			gctx.fill();
+		};
+
+		const drawTrail = (rect: DOMRect, p: number) => {
+			tctx.clearRect(0, 0, rect.width, rect.height);
+			const fade = Math.max(0, Math.min(1, 1 - p * 1.25));
+			if (!trail.length || !textureReady || fade <= 0) return;
+
+			tctx.globalCompositeOperation = 'source-over';
+			for (const point of trail) {
+				const r = 46 * point.life ** 0.6 * fade;
+				if (r <= 1) continue;
+				const gradient = tctx.createRadialGradient(point.x, point.y, 0, point.x, point.y, r);
+				gradient.addColorStop(0, 'rgba(0,0,0,1)');
+				gradient.addColorStop(0.45, 'rgba(0,0,0,1)');
+				gradient.addColorStop(1, 'rgba(0,0,0,0)');
+				tctx.fillStyle = gradient;
+				tctx.beginPath();
+				tctx.arc(point.x, point.y, r, 0, Math.PI * 2);
+				tctx.fill();
+			}
+
+			// Pinta la textura amb el mateix encaix (cover + escala + parallax) que el fons CSS
+			const q = 1 - p;
+			const scale = 1.16 - 0.1 * p;
+			const cover = Math.max(rect.width / texture.naturalWidth, rect.height / texture.naturalHeight);
+			const dw = texture.naturalWidth * cover * scale;
+			const dh = texture.naturalHeight * cover * scale;
+			const cx = rect.width / 2 + scale * (-currentX * q * 0.022 * rect.width);
+			const cy = rect.height / 2 + scale * (-currentY * q * 0.016 * rect.height);
+			tctx.globalCompositeOperation = 'source-in';
+			tctx.drawImage(texture, cx - dw / 2, cy - dh / 2, dw, dh);
+			tctx.globalCompositeOperation = 'source-over';
+		};
+
+		const tick = (time: number) => {
+			const step = lastTime ? Math.min(3, (time - lastTime) / 16.7) : 1;
+			lastTime = time;
+
+			currentX += (targetX - currentX) * 0.075 * step;
+			currentY += (targetY - currentY) * 0.075 * step;
 			pin.style.setProperty('--px', currentX.toFixed(3));
 			pin.style.setProperty('--py', currentY.toFixed(3));
 
-			const progress = Number.parseFloat(pin.style.getPropertyValue('--p')) || 0;
-			resize();
+			const p = progress();
 			const rect = pin.getBoundingClientRect();
-			ctx.clearRect(0, 0, rect.width, rect.height);
+			resize(glitter, gctx, rect);
+			resize(trailCanvas, tctx, rect);
 
-			if (inside && progress < 0.72) {
+			for (const point of trail) point.life -= 0.016 * step;
+			trail = trail.filter((point) => point.life > 0);
+			drawTrail(rect, p);
+
+			gctx.clearRect(0, 0, rect.width, rect.height);
+			if (inside && p < 0.72) {
 				frame += 1;
 				if (frame % 2 === 0) spawn(pointerX, pointerY, 1);
 			}
@@ -746,36 +917,41 @@ const stickers = [
 			for (let i = sparks.length - 1; i >= 0; i -= 1) {
 				const spark = sparks[i];
 				if (!spark) continue;
-				spark.life -= spark.decay;
+				spark.life -= spark.decay * step;
 				if (spark.life <= 0) {
 					sparks.splice(i, 1);
 					continue;
 				}
-				spark.x += spark.vx;
-				spark.y += spark.vy;
-				spark.spin += spark.spinSpeed;
-				const twinkle = 0.35 + 0.65 * Math.abs(Math.sin(spark.spin * 6 + spark.x));
-				ctx.globalAlpha = Math.max(0, spark.life) * twinkle * (1 - progress);
-				ctx.fillStyle = spark.color;
+				spark.x += spark.vx * step;
+				spark.y += spark.vy * step;
+				const twinkle = 0.45 + 0.55 * Math.abs(Math.sin(spark.id * 1.7 + spark.life * 9));
+				gctx.globalAlpha = Math.max(0, spark.life) * twinkle;
+				gctx.fillStyle = spark.color;
+				gctx.shadowColor = 'rgba(255,255,255,0.95)';
+				gctx.shadowBlur = 2;
 				if (spark.star) drawStar(spark.x, spark.y, spark.size);
 				else {
-					ctx.beginPath();
-					ctx.arc(spark.x, spark.y, spark.size * 0.45, 0, Math.PI * 2);
-					ctx.fill();
+					gctx.beginPath();
+					gctx.arc(spark.x, spark.y, spark.size / 2, 0, Math.PI * 2);
+					gctx.fill();
 				}
 			}
-			ctx.globalAlpha = 1;
+			gctx.globalAlpha = 1;
+			gctx.shadowBlur = 0;
 
 			const settled =
 				!inside &&
 				sparks.length === 0 &&
+				trail.length === 0 &&
 				Math.abs(targetX - currentX) < 0.004 &&
 				Math.abs(targetY - currentY) < 0.004;
 
 			if (settled) {
 				running = false;
+				lastTime = 0;
 				pin.style.setProperty('--px', '0');
 				pin.style.setProperty('--py', '0');
+				tctx.clearRect(0, 0, rect.width, rect.height);
 				return;
 			}
 
@@ -793,16 +969,15 @@ const stickers = [
 			const rect = pin.getBoundingClientRect();
 			const x = event.clientX - rect.left;
 			const y = event.clientY - rect.top;
-			const progress = Number.parseFloat(pin.style.getPropertyValue('--p')) || 0;
 			pointerX = x;
 			pointerY = y;
-			inside = progress < 0.82;
+			inside = progress() < 0.82;
 			targetX = inside ? (x / rect.width) * 2 - 1 : 0;
 			targetY = inside ? (y / rect.height) * 2 - 1 : 0;
-			pin.style.setProperty('--lx', `${(x / rect.width) * 100}%`);
-			pin.style.setProperty('--ly', `${(y / rect.height) * 100}%`);
-			pin.style.setProperty('--hover', inside ? '1' : '0');
-			if (inside) spawn(x, y, 2);
+			if (inside) {
+				spawn(x, y, 2);
+				addTrail(x, y);
+			}
 			ensureLoop();
 		});
 
@@ -810,7 +985,6 @@ const stickers = [
 			inside = false;
 			targetX = 0;
 			targetY = 0;
-			pin.style.setProperty('--hover', '0');
 			ensureLoop();
 		});
 	};
@@ -889,7 +1063,7 @@ const stickers = [
 			});
 		}
 
-		if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) initHeroGlow(pin);
+		if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) initHeroEffects(pin);
 		if (pin.dataset.heroMode === 'pull') initPull(pin);
 	};
 
