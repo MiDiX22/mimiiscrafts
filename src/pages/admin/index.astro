@@ -84,11 +84,18 @@ Astro.response.headers.set('Cache-Control', 'no-store');
 								<textarea name="descripcio" rows="6"></textarea>
 							</label>
 
-							<label class="field">
-								<span>Etiqueta</span>
-								<input name="tag" list="admin-tags" placeholder="costura, taller, pintura…" maxlength="40" />
-								<datalist id="admin-tags" data-tag-list />
-							</label>
+							<div class="field">
+								<label for="editor-tag">Etiqueta</label>
+								<select id="editor-tag" data-tag-select />
+								<input
+									name="tag"
+									aria-label="Nom de la nova etiqueta"
+									placeholder="Escriu la nova etiqueta (per exemple: ganxet)"
+									maxlength="40"
+									autocomplete="off"
+									hidden
+								/>
+							</div>
 
 							<div class="field">
 								<span>Imatges</span>
@@ -387,6 +394,7 @@ Astro.response.headers.set('Cache-Control', 'no-store');
 	}
 
 	.field input:not([type='file']),
+	.field select,
 	.field textarea {
 		width: 100%;
 		box-sizing: border-box;
@@ -407,6 +415,7 @@ Astro.response.headers.set('Cache-Control', 'no-store');
 	}
 
 	.field input:focus,
+	.field select:focus,
 	.field textarea:focus {
 		border-color: #9e6dff;
 		box-shadow: 0 0 0 3px rgba(158, 109, 255, 0.18);
@@ -677,7 +686,8 @@ Astro.response.headers.set('Cache-Control', 'no-store');
 		const dropzone = editor.querySelector<HTMLLabelElement>('[data-dropzone]')!;
 		const fileInput = editor.querySelector<HTMLInputElement>('[data-file-input]')!;
 		const thumbs = editor.querySelector<HTMLUListElement>('[data-thumbs]')!;
-		const tagList = editor.querySelector<HTMLDataListElement>('[data-tag-list]')!;
+		const tagSelect = editor.querySelector<HTMLSelectElement>('[data-tag-select]')!;
+		const tagInput = editor.querySelector<HTMLInputElement>('input[name="tag"]')!;
 		const deleteButton = editor.querySelector<HTMLButtonElement>('[data-delete]')!;
 		const draftButton = editor.querySelector<HTMLButtonElement>('[data-save-draft]')!;
 		const publishButton = editor.querySelector<HTMLButtonElement>('[data-publish]')!;
@@ -744,6 +754,29 @@ Astro.response.headers.set('Cache-Control', 'no-store');
 			return li;
 		};
 
+		// El valor que es desa és sempre el de tagInput. Només es mostra quan s'escriu una etiqueta nova.
+		const NEW_TAG = '__nova__';
+
+		const renderTagOptions = () => {
+			const tags = [...new Set(projects.map((p) => p.tag).filter(Boolean))].sort((a, b) =>
+				a.localeCompare(b, 'ca')
+			);
+			tagSelect.replaceChildren(
+				new Option('Tria una etiqueta…', ''),
+				...tags.map((tag) => new Option(tag, tag)),
+				new Option('+ Nova etiqueta…', NEW_TAG)
+			);
+			// Si s'està escrivint una etiqueta nova mentre es carrega la llista, no es perd.
+			tagSelect.value = tagInput.hidden ? tagInput.value : NEW_TAG;
+		};
+
+		tagSelect.addEventListener('change', () => {
+			const isNew = tagSelect.value === NEW_TAG;
+			tagInput.hidden = !isNew;
+			tagInput.value = isNew ? '' : tagSelect.value;
+			if (isNew) tagInput.focus();
+		});
+
 		const renderLists = () => {
 			draftsList.replaceChildren(newItem, ...projects.filter((p) => p.esborrany).map(renderCard));
 			const published = projects.filter((p) => !p.esborrany);
@@ -754,12 +787,7 @@ Astro.response.headers.set('Cache-Control', 'no-store');
 				li.textContent = 'Encara no n’hi ha cap.';
 				publishedList.append(li);
 			}
-			const tags = [...new Set(projects.map((p) => p.tag).filter(Boolean))].sort((a, b) =>
-				a.localeCompare(b, 'ca')
-			);
-			tagList.replaceChildren(
-				...tags.map((tag) => Object.assign(document.createElement('option'), { value: tag }))
-			);
+			renderTagOptions();
 		};
 
 		const loadProjects = async () => {
@@ -954,7 +982,9 @@ Astro.response.headers.set('Cache-Control', 'no-store');
 			editorTitle.textContent = project ? project.titol || 'Esborrany' : 'Nou projecte';
 			field('titol').value = project?.titol ?? '';
 			field('descripcio').value = project?.descripcio ?? '';
-			field('tag').value = project?.tag ?? '';
+			tagInput.value = project?.tag ?? '';
+			tagInput.hidden = true;
+			renderTagOptions();
 			field('youtube').value = project?.youtube ?? '';
 			images = (project?.imatges ?? []).map((stored) => ({
 				id: stored.src,
@@ -1000,13 +1030,15 @@ Astro.response.headers.set('Cache-Control', 'no-store');
 			if (busy) return;
 			const titol = field('titol').value.trim();
 			if (!titol) return showError('Posa-li un títol.');
+			if (!tagInput.hidden && !tagInput.value.trim())
+				return showError('Escriu el nom de la nova etiqueta.');
 			if (images.some((image) => image.status === 'uploading'))
 				return showError('Espera que acabin de pujar les fotos.');
 			if (images.some((image) => image.status === 'failed'))
 				return showError('Hi ha fotos que no s’han pogut pujar. Treu-les (✕) i torna-ho a provar.');
 			if (publicar) {
 				if (!field('descripcio').value.trim()) return showError('Per publicar cal una descripció.');
-				if (!field('tag').value.trim()) return showError('Per publicar cal una etiqueta.');
+				if (!tagInput.value.trim()) return showError('Per publicar cal una etiqueta.');
 				if (images.length === 0) return showError('Per publicar cal almenys una foto.');
 			}
 
@@ -1020,7 +1052,7 @@ Astro.response.headers.set('Cache-Control', 'no-store');
 						slug: current?.slug,
 						titol,
 						descripcio: field('descripcio').value,
-						tag: field('tag').value,
+						tag: tagInput.value,
 						youtube: field('youtube').value,
 						publicar,
 						imatges: images.map((image) => image.stored?.src ?? image.uploaded!),
